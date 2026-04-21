@@ -1,25 +1,28 @@
-const express = require('express')
-const cors = require("cors");
-require("dotenv").config();
-const app = express()
-const port = process.env.PORT || 5000;
-const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
-const { default: axios } = require('axios');
-require('dotenv').config()
+const express = require('express');
+const cors = require('cors');
+require('dotenv').config();
 
-//middlewere
+const app = express();
+const port = process.env.PORT || 5000;
+
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+
+// ✅ Middleware
 app.use(cors({
-  origin: ["https://mohammad-riaz.vercel.app" ],
+  origin: [
+    "https://mohammad-riaz.vercel.app",
+    "http://localhost:3000"
+  ],
   credentials: true
 }));
+
 app.use(express.json());
-app.use(express.urlencoded());
+app.use(express.urlencoded({ extended: true }));
 
+// ✅ MongoDB URI (secure)
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.ipqh0ma.mongodb.net/?appName=Cluster0`;
 
-  const uri = `mongodb+srv://${process.env.DB_NAME}:${process.env.DB_PASSWORD}@cluster0.ipqh0ma.mongodb.net/?appName=Cluster0`;
-  
- console.log(uri)
-
+// ✅ Mongo Client
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -30,67 +33,119 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
+    console.log("✅ Connected to MongoDB");
 
-    const PortfolioCollection = client.db('RiazPortfolio').collection('projects')
+    const PortfolioCollection = client
+      .db('RiazPortfolio')
+      .collection('projects');
 
+    // ✅ CREATE Project
+    app.post('/project', async (req, res) => {
+      try {
+        const newProject = req.body;
 
-app.post('/project', async (req, res) => {
-  try {
-    const newProject = req.body;
-    const result = await PortfolioCollection.insertOne(newProject);
-    res.send(result);
-  } catch (err) {
-    res.status(500).send({ error: err.message });
-  }
-});
+        if (!newProject || Object.keys(newProject).length === 0) {
+          return res.status(400).send({
+            success: false,
+            message: "Project data is required"
+          });
+        }
 
-app.get('/project', async (req, res) => {
-  const result = await PortfolioCollection.find().toArray();
-  res.send(result);
-});
+        const result = await PortfolioCollection.insertOne(newProject);
 
-app.get('/project/:id', async (req, res) => {
-    try {
+        res.status(201).send({
+          success: true,
+          message: "Project created successfully",
+          data: result
+        });
+
+      } catch (error) {
+        res.status(500).send({
+          success: false,
+          message: "Failed to create project"
+        });
+      }
+    });
+
+    // ✅ GET All Projects
+    app.get('/project', async (req, res) => {
+      try {
+        const result = await PortfolioCollection.find().toArray();
+
+        res.send({
+          success: true,
+          count: result.length,
+          data: result
+        });
+
+      } catch {
+        res.status(500).send({
+          success: false,
+          message: "Failed to fetch projects"
+        });
+      }
+    });
+
+    // ✅ GET Single Project
+    app.get('/project/:id', async (req, res) => {
+      try {
         const id = req.params.id;
-        
-        // Validate if ID is a valid ObjectId
+
         if (!ObjectId.isValid(id)) {
-            return res.status(400).send({ error: 'Invalid project ID format' });
+          return res.status(400).send({
+            success: false,
+            message: "Invalid project ID"
+          });
         }
-        
-        const result = await PortfolioCollection.findOne({ _id: new ObjectId(id) });
-        
+
+        const result = await PortfolioCollection.findOne({
+          _id: new ObjectId(id)
+        });
+
         if (!result) {
-            return res.status(404).send({ error: 'Project not found' });
+          return res.status(404).send({
+            success: false,
+            message: "Project not found"
+          });
         }
-        
-        res.send(result);
-    } catch (error) {
-        console.error(error);
-        res.status(500).send({ error: 'Internal server error' });
-    }
-});
+
+        res.send({
+          success: true,
+          data: result
+        });
+
+      } catch {
+        res.status(500).send({
+          success: false,
+          message: "Failed to fetch project"
+        });
+      }
+    });
 
 
 
-    // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } finally {
-    // Ensures that the client will close when you finish/error
-    // await client.close();
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:", error);
   }
 }
-   run().catch(console.dir);
 
+run().catch(console.dir);
 
-
+// ✅ Root Route
 app.get('/', (req, res) => {
-  res.send('Portfolio server is running')
-})
+  res.send('🚀 Portfolio server is running');
+});
 
+// ❌ 404 Handler
+app.use((req, res) => {
+  res.status(404).send({
+    success: false,
+    message: "Route not found"
+  });
+});
+
+// ✅ Server Start
 app.listen(port, () => {
-  console.log(`Portfolio server app listening on port ${port}`)
-})
+  console.log(`🚀 Server running on port ${port}`);
+});
