@@ -9,18 +9,17 @@ require('dotenv').config()
 
 //middlewere
 app.use(cors({
-  origin: ["https://mohammad-riaz.vercel.app", "http://localhost:3000"],
+  origin: ["https://mohammad-riaz.vercel.app" ],
   credentials: true
 }));
 app.use(express.json());
 app.use(express.urlencoded());
 
-// ReDMlQIaToZOFcV6
 
-
- const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.c6fbz7w.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+  const uri = `mongodb+srv://${process.env.DB_NAME}:${process.env.DB_PASSWORD}@cluster0.ipqh0ma.mongodb.net/?appName=Cluster0`;
+  
  console.log(uri)
-// Create a MongoClient with a MongoClientOptions object to set the Stable API version
+
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
